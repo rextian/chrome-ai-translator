@@ -52,10 +52,23 @@
   <div id="status" class="status"></div>
 
   <div class="footer">
-    <a href="#" id="openOptions" data-i18n="settings_link">⚙️ 设置 API Key</a>
+    <div class="account-state">
+      <span id="accountStatusDot" class="account-dot"></span>
+      <button id="accountProfile" class="account-profile" data-i18n="account_status_checking">检查登录状态…</button>
+      <span id="accountActions" class="account-actions" hidden>
+        <button id="accountLogin" class="account-link" data-i18n="account_login">登录</button>
+        <button id="accountRegister" class="account-link" data-i18n="account_register">注册</button>
+      </span>
+    </div>
+    <button id="openOptions" class="settings-icon-btn" type="button" aria-label="设置 API Key">
+      <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="3"></circle>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9c.08.36.32.69.65.86H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"></path>
+      </svg>
+    </button>
   </div>
 
-  <div class="copyright">© RexTian · <a href="https://weibo.com/132666987" target="_blank">微博 @太乙真人</a> · <a href="https://www.rextian.com" target="_blank">rextian.com</a></div>
+  <div class="copyright">© RexTian · <a href="https://weibo.com/132666987" target="_blank" rel="noreferrer">微博 @太乙真人</a> · <a href="https://www.rextian.com" target="_blank" rel="noreferrer">rextian.com</a> · <a href="https://github.com/rextian/chrome-ai-translator" target="_blank" rel="noreferrer">GitHub</a></div>
   <div class="copyright version-line" id="versionInfo"></div>
 
   <script src="../lib/i18n.js"></script>

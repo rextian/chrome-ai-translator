@@ -5,6 +5,7 @@ const { t } = globalThis.AI_TR_I18N;
 
 let settings = null;
 let liveActive = false;
+let accountState = null;
 
 // 发版日期（每次发新包时更新）
 const BUILD_DATE = '2026-12-03';
@@ -24,6 +25,10 @@ function applyI18n() {
   refreshSubtitleBtn();
   refreshLiveBtn();
   refreshProviderInfo();
+  renderAccountStatus();
+  const settingsLabel = t(l, 'settings_link');
+  $('openOptions').title = settingsLabel;
+  $('openOptions').setAttribute('aria-label', settingsLabel);
 }
 
 function setStatus(text, ok = false) {
@@ -72,6 +77,27 @@ function refreshLiveBtn() {
   const btn = $('btnLive');
   btn.textContent = t(lang(), liveActive ? 'btn_live_stop' : 'btn_live_start');
   btn.classList.toggle('stop', liveActive);
+}
+
+function renderAccountStatus() {
+  const loggedIn = !!accountState?.loggedIn;
+  $('accountProfile').textContent = accountState === null
+    ? t(lang(), 'account_status_checking')
+    : loggedIn
+      ? t(lang(), 'account_logged_in_as', { name: accountState.username })
+      : t(lang(), 'account_not_logged_in');
+  $('accountStatusDot').classList.toggle('logged-in', loggedIn);
+  $('accountActions').hidden = loggedIn || accountState === null;
+}
+
+async function refreshAccountStatus() {
+  accountState = await chrome.runtime.sendMessage({ type: 'GET_ACCOUNT_STATE' }).catch(() => ({ loggedIn: false }));
+  renderAccountStatus();
+}
+
+function openAccountSettings() {
+  chrome.tabs.create({ url: chrome.runtime.getURL('options/options.html#account') });
+  window.close();
 }
 
 async function init() {
@@ -176,6 +202,13 @@ async function init() {
     e.preventDefault();
     chrome.runtime.openOptionsPage();
   });
+  $('accountProfile').addEventListener('click', openAccountSettings);
+  $('accountLogin').addEventListener('click', openAccountSettings);
+  $('accountRegister').addEventListener('click', () => {
+    chrome.tabs.create({ url: 'https://sso.rextian.com/register.php' });
+    window.close();
+  });
+  refreshAccountStatus();
 
   applyI18n();
 }
