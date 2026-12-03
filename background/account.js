@@ -115,9 +115,19 @@ export function createAccountManager({ getSettings, pushSettingsToStorage, tr })
   }
 
   async function keyFromRaw(raw) {
+    if (typeof raw !== 'string' || !raw || raw.length % 4 !== 0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(raw)) {
+      const err = new Error('bad_sync_key');
+      err.code = 'bad_sync_key';
+      throw err;
+    }
     const bin = atob(raw);
     const bytes = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    if (bytes.length !== 32) {
+      const err = new Error('bad_sync_key');
+      err.code = 'bad_sync_key';
+      throw err;
+    }
     return crypto.subtle.importKey('raw', bytes, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
   }
 
@@ -183,6 +193,15 @@ export function createAccountManager({ getSettings, pushSettingsToStorage, tr })
     return data;
   }
 
+  function configPayload(remote) {
+    const nested = remote?.data && typeof remote.data === 'object' ? remote.data : {};
+    const merged = Object.assign({}, nested, remote);
+    return {
+      ciphertext: merged.ciphertext ?? merged.payload,
+      updatedAt: Number(merged.updatedAt) || 0
+    };
+  }
+
   async function uploadCurrentSettings() {
     const account = await getAccount();
     const settings = await getSettings();
@@ -210,7 +229,7 @@ export function createAccountManager({ getSettings, pushSettingsToStorage, tr })
       throw e;
     }
     const key = await keyFromRaw(account.keyRaw);
-    const settings = await decryptSettings(key, remote.ciphertext);
+    const settings = await decryptSettings(key, configPayload(remote).ciphertext);
     suppressUntil = Date.now() + 1500;
     await pushSettingsToStorage(settings);
     account.lastSyncAt = Date.now();
@@ -231,7 +250,7 @@ export function createAccountManager({ getSettings, pushSettingsToStorage, tr })
       }
       return { ok: true, direction: 'none' };
     } catch (e) {
-      return { ok: true, direction: 'error', error: e.message };
+      return { ok: true, direction: 'error', error: mapError(e) };
     }
   }
 
@@ -305,7 +324,7 @@ export function createAccountManager({ getSettings, pushSettingsToStorage, tr })
     let remoteUpdatedAt = 0;
     try {
       const remote = await configFetch('/api/config.php');
-      remoteUpdatedAt = remote.updatedAt || 0;
+      remoteUpdatedAt = configPayload(remote).updatedAt;
     } catch (e) {
       if (!(e.code === 'not_found' || e.code === 404)) throw e;
     }
@@ -326,6 +345,9 @@ export function createAccountManager({ getSettings, pushSettingsToStorage, tr })
     if (code === 40902 || code === '40902') return tr(null, 'account_err_taken');
     if (code === 'invalid_token' || code === 'unauthorized' || code === 401) return tr(null, 'account_err_relogin');
     if (code === 'not_logged_in') return tr(null, 'account_err_relogin');
+    if (code === 'bad_sync_key') return tr(null, 'account_err_sync_key');
+    if (code === 'bad_ciphertext') return tr(null, 'account_err_ciphertext');
+    if (code === 'decrypt_failed') return tr(null, 'account_err_decrypt');
     return e?.message || String(code);
   }
 
