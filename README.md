@@ -4,6 +4,8 @@
 
 接入 **Kimi（月之暗面）**、**豆包（火山方舟）**、**DeepSeek**、**智谱 GLM** 等 AI 大模型，以及**阿里云机器翻译**、**百度翻译开放平台**（均含免费额度），支持网页文字翻译与 YouTube 直播/视频实时翻译。
 
+插件介绍页：[docs/chrome-ai-translator.html](docs/chrome-ai-translator.html)
+
 ## 功能
 
 | 功能 | 说明 |
