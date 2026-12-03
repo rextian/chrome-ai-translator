@@ -85,7 +85,7 @@
 
 ### 本地 SSO 凭据
 
-源码运行时，将 `background/sso-credentials.example.js` 复制为 `background/sso-credentials.local.js`，填入自己的 `CLIENT_ID` 和 `CLIENT_SECRET`。`sso-credentials.local.js` 已被 `.gitignore` 排除，不会上传 GitHub。
+默认按公开客户端使用内置 `CLIENT_ID` 和空 `CLIENT_SECRET`，无需创建凭据文件。如需覆盖默认应用凭据，可将 `background/sso-credentials.example.js` 复制为 `background/sso-credentials.local.js` 并填写；该本地文件已被 `.gitignore` 排除，不会上传 GitHub。
 
 ### 2FA 接口约定
 

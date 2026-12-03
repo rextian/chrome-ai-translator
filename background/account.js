@@ -12,8 +12,8 @@
  *   PUT  /api/config.php   Bearer <access_token> {namespace, ciphertext, updatedAt}
  * 前端无需配置服务器地址，登录后自动同步。
  *
- * 安全说明：client_secret 从 background/sso-credentials.local.js 读取，
- * 该文件由 .gitignore 排除，不上传 GitHub；泄露时请在 SSO 后台「重置密钥」。
+ * 安全说明：公开客户端默认使用空 client_secret；可通过
+ * background/sso-credentials.local.js 覆盖，该文件不上传 GitHub。
  */
 import { deriveSyncKey, encryptSettings, decryptSettings } from '../lib/sync-crypto.js';
 
@@ -51,11 +51,6 @@ export function createAccountManager({ getSettings, pushSettingsToStorage, tr })
 
   async function ssoPost(path, body) {
     await credentialsReady;
-    if (!CLIENT_SECRET) {
-      const err = new Error(tr(null, 'account_err_client'));
-      err.code = 'missing_client_secret';
-      throw err;
-    }
     let resp;
     try {
       resp = await fetch(SSO_BASE + path, {
@@ -327,7 +322,7 @@ export function createAccountManager({ getSettings, pushSettingsToStorage, tr })
   function mapError(e) {
     const code = e?.code || e?.message || '';
     if (code === 'invalid_grant') return e?.message && e.message !== code ? e.message : tr(null, 'account_err_auth');
-    if (code === 'invalid_client' || code === 'missing_client_secret') return tr(null, 'account_err_client');
+    if (code === 'invalid_client') return tr(null, 'account_err_client');
     if (code === 40902 || code === '40902') return tr(null, 'account_err_taken');
     if (code === 'invalid_token' || code === 'unauthorized' || code === 401) return tr(null, 'account_err_relogin');
     if (code === 'not_logged_in') return tr(null, 'account_err_relogin');
