@@ -5,6 +5,7 @@ import { PROVIDER_PRESETS, ASR_PRESETS, DEFAULT_SETTINGS, LANG_NAMES, BAIDU_LANG
 import { md5 } from '../lib/md5.js';
 import '../lib/i18n.js';
 import { createAccountManager } from './account.js';
+import { getUpdateState, checkUpdate, dismissUpdate, openUpdatePage, scheduleUpdateCheck } from './update-checker.js';
 
 /** 界面语言文案（settings.uiLang: auto/zh-CN/en） */
 function tr(settings, key, vars) {
@@ -659,7 +660,12 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     TEST_ASR: async () => {
       await transcribeAudio(silentWavDataUrl());
       return { ok: true, detailKey: 'test_ok_asr' };
-    }
+    },
+    /* ---- 版本更新 ---- */
+    GET_UPDATE_STATE: async () => getUpdateState(),
+    CHECK_UPDATE: async () => checkUpdate({ force: true }),
+    DISMISS_UPDATE: async () => dismissUpdate(),
+    OPEN_UPDATE_PAGE: async () => openUpdatePage()
   };
 
   const h = handlers[msg.type];
@@ -696,3 +702,9 @@ const account = createAccountManager({
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === 'sync' && changes.settings) account.maybeUpload();
 });
+
+/* ---------------- 版本更新检查 ---------------- */
+// 注册 alarms 监听 + 启动时延迟触发一次检查
+scheduleUpdateCheck();
+chrome.runtime.onInstalled.addListener(() => { checkUpdate({ force: true }).catch(() => {}); });
+chrome.runtime.onStartup.addListener(() => { checkUpdate().catch(() => {}); });

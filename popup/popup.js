@@ -6,9 +6,10 @@ const { t } = globalThis.AI_TR_I18N;
 let settings = null;
 let liveActive = false;
 let accountState = null;
+let updateState = null;
 
 // 发版日期（每次发新包时更新）
-const BUILD_DATE = '2026-12-03';
+const BUILD_DATE = '2026-12-06';
 // 版本号直接读 manifest，保证与包一致
 $('versionInfo').textContent = `v${chrome.runtime.getManifest().version} · ${BUILD_DATE}`;
 
@@ -26,6 +27,7 @@ function applyI18n() {
   refreshLiveBtn();
   refreshProviderInfo();
   renderAccountStatus();
+  renderUpdateBanner();
   const settingsLabel = t(l, 'settings_link');
   $('openOptions').title = settingsLabel;
   $('openOptions').setAttribute('aria-label', settingsLabel);
@@ -88,6 +90,34 @@ function renderAccountStatus() {
       : t(lang(), 'account_not_logged_in');
   $('accountStatusDot').classList.toggle('logged-in', loggedIn);
   $('accountActions').hidden = loggedIn || accountState === null;
+}
+
+/* ---------------- 版本更新横幅 ---------------- */
+
+function renderUpdateBanner() {
+  const banner = $('updateBanner');
+  if (!updateState?.hasUpdate) {
+    banner.hidden = true;
+    return;
+  }
+  $('updateText').textContent = t(lang(), 'update_available', { version: updateState.latestVersion });
+  $('updateNow').textContent = t(lang(), 'update_now');
+  $('updateNow').title = t(lang(), 'update_tip');
+  $('updateDismiss').title = t(lang(), 'update_dismiss');
+  banner.hidden = false;
+}
+
+async function refreshUpdateState() {
+  // 先读缓存（立即渲染），再后台触发一次检查（6 小时内会被节流）
+  updateState = await chrome.runtime.sendMessage({ type: 'GET_UPDATE_STATE' }).catch(() => null);
+  renderUpdateBanner();
+  chrome.runtime.sendMessage({ type: 'CHECK_UPDATE' }).then((fresh) => {
+    if (!fresh) return;
+    const changed = fresh.latestVersion !== updateState?.latestVersion
+      || fresh.hasUpdate !== updateState?.hasUpdate;
+    updateState = fresh;
+    if (changed) renderUpdateBanner();
+  }).catch(() => {});
 }
 
 async function refreshAccountStatus() {
@@ -208,7 +238,19 @@ async function init() {
     chrome.tabs.create({ url: 'https://sso.rextian.com/register.php' });
     window.close();
   });
+
+  // 更新提示：立即更新 → 新标签打开 GitHub release 页；× → 跳过此版本
+  $('updateNow').addEventListener('click', async () => {
+    await chrome.runtime.sendMessage({ type: 'OPEN_UPDATE_PAGE' }).catch(() => {});
+    window.close();
+  });
+  $('updateDismiss').addEventListener('click', async () => {
+    await chrome.runtime.sendMessage({ type: 'DISMISS_UPDATE' }).catch(() => {});
+    $('updateBanner').hidden = true;
+  });
+
   refreshAccountStatus();
+  refreshUpdateState();
 
   applyI18n();
 }
