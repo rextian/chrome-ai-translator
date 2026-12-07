@@ -3,7 +3,7 @@
 ## 项目概览
 
 - **项目**：AI 实时翻译助手 Chrome 扩展（MV3）
-- **当前版本**：见 `manifest.json` 的 `version` 字段（最新 v1.9.0）
+- **当前版本**：见 `manifest.json` 的 `version` 字段（最新 v1.9.1）
 - **作者**：RexTian · [https://www.rextian.com](https://www.rextian.com)
 - **GitHub**：[rextian/chrome-ai-translator](https://github.com/rextian/chrome-ai-translator)（公开，MIT，默认分支 `main`）
 - **SSO**：身份认证与配置存储固定走 `https://sso.rextian.com`
@@ -43,6 +43,7 @@ tools/                   # check_i18n.py / make_icons.py / test-sso.mjs / test-s
   ```
 - 若发现 local.js 被误删/重置，先从备份恢复主凭证再打包，不要发空 SECRET 的版本
 - 版本号同步：改 `manifest.json` 的 `version`，并在弹窗底部（v1.3.2+）自动展示
+- Chrome 商店上传版统一运行 `python3 tools/package-store.py`，生成 `dist/ai-live-translator-vX.Y.Z.zip`；脚本按白名单打包并包含主凭证，不打印 Secret
 
 ## 开发注意事项
 

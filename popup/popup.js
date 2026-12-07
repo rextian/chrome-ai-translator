@@ -9,7 +9,7 @@ let accountState = null;
 let updateState = null;
 
 // 发版日期（每次发新包时更新）
-const BUILD_DATE = '2026-12-06';
+const BUILD_DATE = '2026-12-07';
 // 版本号直接读 manifest，保证与包一致
 $('versionInfo').textContent = `v${chrome.runtime.getManifest().version} · ${BUILD_DATE}`;
 
