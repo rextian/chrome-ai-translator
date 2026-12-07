@@ -5,6 +5,8 @@ const { t } = globalThis.AI_TR_I18N;
 
 let settings = null;
 let saveTimer = null;
+let prevProvider = null;
+let prevAsrPreset = null;
 
 function lang() {
   return settings?.uiLang || 'auto';
@@ -45,6 +47,28 @@ async function loadSettings() {
     }
   }
   if (s?.asr) settings.asr = Object.assign({}, DEFAULT_SETTINGS.asr, s.asr);
+}
+
+function refreshSettingsUI() {
+  prevProvider = settings.provider;
+  prevAsrPreset = settings.asr.preset;
+  $('provider').value = settings.provider;
+  $('asrPreset').value = settings.asr.preset;
+  refreshProviderFields();
+  refreshAsrFields();
+  $('segmentSeconds').value = String(settings.segmentSeconds || 6);
+  $('subtitleEnabled').checked = settings.subtitleEnabled !== false;
+  $('showOriginal').checked = settings.showOriginal !== false;
+  $('autoTranslate').checked = settings.autoTranslate === true;
+  $('targetLang').value = settings.targetLang;
+  $('pageDisplayMode').value = settings.pageDisplayMode || 'bilingual';
+  $('uiLang').value = settings.uiLang || 'auto';
+  applyI18n();
+}
+
+async function reloadSettingsFromStorage() {
+  await loadSettings();
+  refreshSettingsUI();
 }
 
 /* ---------- 翻译服务（三种协议的字段读写） ---------- */
@@ -188,7 +212,6 @@ async function init() {
     opt.textContent = p.label;
     $('provider').appendChild(opt);
   }
-  $('provider').value = settings.provider;
 
   for (const [key, p] of Object.entries(ASR_PRESETS)) {
     const opt = document.createElement('option');
@@ -196,7 +219,6 @@ async function init() {
     opt.textContent = p.label;
     $('asrPreset').appendChild(opt);
   }
-  $('asrPreset').value = settings.asr.preset;
 
   // 目标语言
   for (const [code, name] of TARGET_LANGS) {
@@ -205,17 +227,8 @@ async function init() {
     opt.textContent = name;
     $('targetLang').appendChild(opt);
   }
-  $('targetLang').value = settings.targetLang;
 
-  refreshProviderFields();
-  refreshAsrFields();
-  $('segmentSeconds').value = String(settings.segmentSeconds || 6);
-  $('subtitleEnabled').checked = settings.subtitleEnabled !== false;
-  $('showOriginal').checked = settings.showOriginal !== false;
-  $('autoTranslate').checked = settings.autoTranslate === true;
-  $('pageDisplayMode').value = settings.pageDisplayMode || 'bilingual';
-  $('uiLang').value = settings.uiLang || 'auto';
-  applyI18n();
+  refreshSettingsUI();
 
   $('uiLang').addEventListener('change', () => {
     settings.uiLang = $('uiLang').value;
@@ -224,7 +237,6 @@ async function init() {
   });
 
   // ---- 翻译服务事件 ----
-  let prevProvider = settings.provider;
   $('provider').addEventListener('change', () => {
     // 先把输入框的值存回旧服务商，再切换
     const oldKey = prevProvider;
@@ -262,7 +274,6 @@ async function init() {
   }));
 
   // ---- ASR 事件 ----
-  let prevAsrPreset = settings.asr.preset;
   $('asrPreset').addEventListener('change', () => {
     const key = $('asrKey').value.trim();
     const p = ASR_PRESETS[$('asrPreset').value] || {};
@@ -357,6 +368,7 @@ async function accountLogin() {
     $('accountMfaCode').focus();
     accountStatus(resp.error || t(lang(), 'account_mfa_required'));
   } else if (resp?.ok) {
+    if (resp.direction === 'down') await reloadSettingsFromStorage();
     accountStatus(directionTip(resp), resp.direction !== 'error');
     $('accountPassword').value = '';
     $('accountMfaCode').value = '';
@@ -390,6 +402,7 @@ function initAccountUI() {
     accountStatus(t(lang(), 'account_syncing'));
     const resp = await chrome.runtime.sendMessage({ type: 'SET_SYNC_PASSWORD', password: pwd }).catch((e) => ({ ok: false, error: e.message }));
     if (resp?.ok) {
+      if (resp.direction === 'down') await reloadSettingsFromStorage();
       accountStatus(directionTip(resp), resp.direction !== 'error');
       $('syncPassword').value = '';
     } else {
@@ -401,7 +414,10 @@ function initAccountUI() {
   $('btnSyncNow').addEventListener('click', async () => {
     accountStatus(t(lang(), 'account_syncing'));
     const resp = await chrome.runtime.sendMessage({ type: 'SYNC_NOW' }).catch((e) => ({ ok: false, error: e.message }));
-    if (resp?.ok) accountStatus(directionTip(resp), true);
+    if (resp?.ok) {
+      if (resp.direction === 'down') await reloadSettingsFromStorage();
+      accountStatus(directionTip(resp), true);
+    }
     else accountStatus(t(lang(), 'account_sync_failed', { msg: resp?.error || 'Error' }));
     refreshAccountUI();
   });

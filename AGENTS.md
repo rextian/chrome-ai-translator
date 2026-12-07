@@ -3,7 +3,7 @@
 ## 项目概览
 
 - **项目**：AI 实时翻译助手 Chrome 扩展（MV3）
-- **当前版本**：见 `manifest.json` 的 `version` 字段（最新 v1.9.1）
+- **当前版本**：见 `manifest.json` 的 `version` 字段（最新 v1.9.2）
 - **作者**：RexTian · [https://www.rextian.com](https://www.rextian.com)
 - **GitHub**：[rextian/chrome-ai-translator](https://github.com/rextian/chrome-ai-translator)（公开，MIT，默认分支 `main`）
 - **SSO**：身份认证与配置存储固定走 `https://sso.rextian.com`
@@ -50,6 +50,7 @@ tools/                   # check_i18n.py / make_icons.py / test-sso.mjs / test-s
 - 修改服务商/平台列表时同步更新 `lib/presets.js` 与 README 表格
 - 新增 UI 文案需同步更新 5 种语言的 `_locales/*/messages.json`，可用 `python3 tools/check_i18n.py` 校验
 - 翻译/ASR 逻辑改动后建议跑 `tools/test-sso.mjs`、`tools/test-sync.mjs`
+- 云同步改动后必须跑 `node tools/test-cross-device-sync.mjs` 和 `node tools/test-options-sync-ui.mjs`，覆盖工作端上传、家庭端登录下载、设置页刷新及立即同步
 - SSO 凭据错误 vs 账号密码错误要在 UI 文案中区分（v1.8.3 起），key 为 `account_err_client`
 - 不要 `git commit` / `git push`，除非用户明确要求
 
