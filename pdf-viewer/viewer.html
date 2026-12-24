@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>PDF 翻译 · AI 实时翻译助手</title>
+  <link rel="stylesheet" href="viewer.css">
+</head>
+<body>
+  <header class="toolbar">
+    <div class="brand"><span class="logo">译</span><span id="fileName" class="filename">PDF</span></div>
+    <div class="toolbar-right">
+      <span id="pageInfo" class="page-info"></span>
+      <button id="btnTranslateAll" class="btn-primary" data-i18n="pdf_translate_all">翻译全文</button>
+      <button id="btnToggleOriginal" class="btn" data-i18n="pdf_toggle_original">显示/隐藏原文</button>
+    </div>
+  </header>
+  <div id="status" class="status"></div>
+  <main id="content" class="content"></main>
+
+  <script src="../lib/pdfjs/pdf.min.js"></script>
+  <script src="../lib/i18n.js"></script>
+  <script src="viewer.js"></script>
+</body>
+</html>

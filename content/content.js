@@ -716,6 +716,20 @@
     }
   });
 
+  /* ---------------- PDF 翻译入口 ---------------- */
+
+  const IS_PDF = document.contentType === 'application/pdf' || /\.pdf(\?.*)?$/i.test(location.pathname);
+
+  function showPdfEntry() {
+    const btn = document.createElement('button');
+    btn.className = 'ai-tr-pdf-btn';
+    btn.textContent = '📕 ' + tr('pdf_translate_btn');
+    btn.addEventListener('click', () => {
+      sendMsg({ type: 'OPEN_PDF_TRANSLATE', url: location.href });
+    });
+    document.documentElement.appendChild(btn);
+  }
+
   /* ---------------- 启动 ---------------- */
 
   (async () => {
@@ -736,5 +750,7 @@
       if (document.readyState === 'complete') kick();
       else window.addEventListener('load', kick, { once: true });
     }
+    // PDF 页面显示翻译入口
+    if (IS_PDF) showPdfEntry();
   })();
 })();

@@ -138,7 +138,27 @@
   -webkit-box-decoration-break: clone;
 }
 
+/* ---- PDF 翻译浮动入口 ---- */
+.ai-tr-pdf-btn {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 2147483647;
+  border: none;
+  border-radius: 24px;
+  background: linear-gradient(135deg, #4f7cff, #7a4fff);
+  color: #fff;
+  font-size: 14px;
+  padding: 12px 20px;
+  cursor: pointer;
+  box-shadow: 0 6px 24px rgba(79, 124, 255, 0.45);
+  font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+.ai-tr-pdf-btn:hover { opacity: 0.92; }
+
 /* ---- 直播实时翻译浮窗 ---- */
+
 .ai-tr-live {
   position: fixed;
   left: 50%;

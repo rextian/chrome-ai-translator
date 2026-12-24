@@ -665,7 +665,12 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     GET_UPDATE_STATE: async () => getUpdateState(),
     CHECK_UPDATE: async () => checkUpdate({ force: true }),
     DISMISS_UPDATE: async () => dismissUpdate(),
-    OPEN_UPDATE_PAGE: async () => openUpdatePage()
+    OPEN_UPDATE_PAGE: async () => openUpdatePage(),
+    OPEN_PDF_TRANSLATE: async () => {
+      const viewer = chrome.runtime.getURL('pdf-viewer/viewer.html') + '?url=' + encodeURIComponent(msg.url);
+      await chrome.tabs.create({ url: viewer });
+      return { ok: true };
+    }
   };
 
   const h = handlers[msg.type];

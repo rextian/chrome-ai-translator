@@ -9,7 +9,7 @@ let accountState = null;
 let updateState = null;
 
 // 发版日期（每次发新包时更新）
-const BUILD_DATE = '2026-12-07';
+const BUILD_DATE = '2026-12-24';
 // 版本号直接读 manifest，保证与包一致
 $('versionInfo').textContent = `v${chrome.runtime.getManifest().version} · ${BUILD_DATE}`;
 
@@ -183,6 +183,16 @@ async function init() {
   });
 
   // 整页翻译
+  const tab = await currentTab();
+  const isPdf = !!tab?.url && /\.pdf(\?.*)?$/i.test(tab.url);
+  if (isPdf) {
+    $('btnPdf').style.display = '';
+    $('btnPdf').addEventListener('click', async () => {
+      await chrome.runtime.sendMessage({ type: 'OPEN_PDF_TRANSLATE', url: tab.url });
+      window.close();
+    });
+  }
+
   $('btnPage').addEventListener('click', async () => {
     const tab = await currentTab();
     if (!tab?.id || !/^https?:/.test(tab.url || '')) {
