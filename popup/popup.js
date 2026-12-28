@@ -195,8 +195,22 @@ async function init() {
     // 网页转 PDF：Chrome 打印引擎渲染，矢量保真
     $('btnSavePdf').style.display = '';
     $('btnSavePdf').addEventListener('click', async () => {
-      await chrome.runtime.sendMessage({ type: 'SAVE_PAGE_AS_PDF', tabId: tab.id, title: tab.title });
-      window.close();
+      const btn = $('btnSavePdf');
+      btn.disabled = true;
+      btn.textContent = '⏳ ' + t(lang(), 'save_pdf_working');
+      try {
+        const r = await chrome.runtime.sendMessage({ type: 'SAVE_PAGE_AS_PDF', tabId: tab.id, title: tab.title });
+        if (r?.ok) {
+          btn.textContent = '✓ ' + (r.mode === 'saveAs' ? t(lang(), 'save_pdf_done') : t(lang(), 'save_pdf_downloaded'));
+          setTimeout(() => window.close(), 1500);
+        } else {
+          btn.disabled = false;
+          btn.textContent = '❌ ' + t(lang(), 'save_pdf_failed') + (r?.error ? ': ' + r.error : '');
+        }
+      } catch (e) {
+        btn.disabled = false;
+        btn.textContent = '❌ ' + t(lang(), 'save_pdf_failed') + (e?.message ? ': ' + e.message : '');
+      }
     });
   }
 

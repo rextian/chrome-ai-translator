@@ -673,29 +673,53 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     },
     SAVE_PAGE_AS_PDF: async () => {
       // 用 Chrome 官方打印引擎渲染当前页为矢量 PDF（与"打印→另存为 PDF"一致）
-      const target = { tabId: msg.tabId };
-      await chrome.debugger.attach(target, '1.3');
+      const t = { tabId: msg.tabId };
+      await chrome.debugger.attach(t, '1.3');
       let base64;
       try {
-        const result = await chrome.debugger.sendCommand(target, 'Page.printToPDF', {
+        const result = await chrome.debugger.sendCommand(t, 'Page.printToPDF', {
           printBackground: true,
           preferCSSPageSize: false
         });
         base64 = result.data;
       } finally {
-        chrome.debugger.detach(target).catch(() => {});
+        chrome.debugger.detach(t).catch(() => {});
       }
+      if (!base64) throw new Error('printToPDF returned empty');
       const bin = atob(base64);
       const bytes = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      const name = ((msg.title || 'page')
+      const blob = new Blob([bytes], { type: 'application/pdf' });
+      const name = (((msg.title || 'page')
         .replace(/[\\/:*?"<>|]/g, ' ')
         .replace(/\s+/g, ' ')
         .trim()
-        .slice(0, 60)) || 'page';
-      const blobUrl = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
-      await chrome.downloads.download({ url: blobUrl, filename: `${name}.pdf`, saveAs: true });
-      return { ok: true };
+        .slice(0, 60)) || 'page') + '.pdf';
+      // 三级下载策略：另存对话框 → 直接下载(blob) → 直接下载(data URL)
+      let blobUrl;
+      try {
+        blobUrl = URL.createObjectURL(blob);
+      } catch (e) {
+        blobUrl = null;
+      }
+      if (blobUrl) {
+        try {
+          await chrome.downloads.download({ url: blobUrl, filename: name, saveAs: true });
+          return { ok: true, mode: 'saveAs' };
+        } catch (e) {
+          // saveAs 对话框在无手势上下文可能被拒绝 → 回退直接下载
+          try {
+            await chrome.downloads.download({ url: blobUrl, filename: name, saveAs: false });
+            return { ok: true, mode: 'direct' };
+          } catch (e2) { /* 走 data URL */ }
+        }
+      }
+      await chrome.downloads.download({
+        url: 'data:application/pdf;base64,' + base64,
+        filename: name,
+        saveAs: false
+      });
+      return { ok: true, mode: 'dataUrl' };
     }
   };
 
