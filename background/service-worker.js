@@ -677,10 +677,35 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       await chrome.debugger.attach(t, '1.3');
       let base64;
       try {
-        const result = await chrome.debugger.sendCommand(t, 'Page.printToPDF', {
-          printBackground: true,
-          preferCSSPageSize: false
-        });
+        // 先量页面实际内容尺寸：纸张=页面真实大小 → 单页完整、零裁切
+        let params = { printBackground: true, preferCSSPageSize: false, scale: 1 };
+        try {
+          const m = await chrome.debugger.sendCommand(t, 'Page.getLayoutMetrics');
+          const cs = m.contentSize || {};
+          const w = Math.ceil(cs.width || 0);
+          const h = Math.ceil(cs.height || 0);
+          if (w > 0 && h > 0 && w / 96 <= 150 && h / 96 <= 150) {
+            params = {
+              printBackground: true,
+              paperWidth: w / 96,
+              paperHeight: h / 96,
+              marginTop: 0, marginBottom: 0, marginLeft: 0, marginRight: 0,
+              pageRanges: '1',
+              scale: 1,
+              preferCSSPageSize: false
+            };
+          } else if (w > 0 && w / 96 <= 150) {
+            // 超长页面：纸张宽度自适应内容，纵向分页
+            params = {
+              printBackground: true,
+              paperWidth: w / 96,
+              marginTop: 0, marginBottom: 0, marginLeft: 0, marginRight: 0,
+              scale: 1,
+              preferCSSPageSize: false
+            };
+          }
+        } catch (e) { /* 量取失败用默认纸张 */ }
+        const result = await chrome.debugger.sendCommand(t, 'Page.printToPDF', params);
         base64 = result.data;
       } finally {
         chrome.debugger.detach(t).catch(() => {});
