@@ -9,7 +9,7 @@ let accountState = null;
 let updateState = null;
 
 // 发版日期（每次发新包时更新）
-const BUILD_DATE = '2026-12-24';
+const BUILD_DATE = '2026-12-28';
 // 版本号直接读 manifest，保证与包一致
 $('versionInfo').textContent = `v${chrome.runtime.getManifest().version} · ${BUILD_DATE}`;
 
@@ -189,6 +189,13 @@ async function init() {
     $('btnPdf').style.display = '';
     $('btnPdf').addEventListener('click', async () => {
       await chrome.runtime.sendMessage({ type: 'OPEN_PDF_TRANSLATE', url: tab.url });
+      window.close();
+    });
+  } else if (tab?.id && /^https?:/.test(tab.url || '')) {
+    // 网页转 PDF：Chrome 打印引擎渲染，矢量保真
+    $('btnSavePdf').style.display = '';
+    $('btnSavePdf').addEventListener('click', async () => {
+      await chrome.runtime.sendMessage({ type: 'SAVE_PAGE_AS_PDF', tabId: tab.id, title: tab.title });
       window.close();
     });
   }

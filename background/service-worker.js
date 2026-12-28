@@ -670,6 +670,32 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       const viewer = chrome.runtime.getURL('pdf-viewer/viewer.html') + '?url=' + encodeURIComponent(msg.url);
       await chrome.tabs.create({ url: viewer });
       return { ok: true };
+    },
+    SAVE_PAGE_AS_PDF: async () => {
+      // 用 Chrome 官方打印引擎渲染当前页为矢量 PDF（与"打印→另存为 PDF"一致）
+      const target = { tabId: msg.tabId };
+      await chrome.debugger.attach(target, '1.3');
+      let base64;
+      try {
+        const result = await chrome.debugger.sendCommand(target, 'Page.printToPDF', {
+          printBackground: true,
+          preferCSSPageSize: false
+        });
+        base64 = result.data;
+      } finally {
+        chrome.debugger.detach(target).catch(() => {});
+      }
+      const bin = atob(base64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const name = ((msg.title || 'page')
+        .replace(/[\\/:*?"<>|]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 60)) || 'page';
+      const blobUrl = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+      await chrome.downloads.download({ url: blobUrl, filename: `${name}.pdf`, saveAs: true });
+      return { ok: true };
     }
   };
 
