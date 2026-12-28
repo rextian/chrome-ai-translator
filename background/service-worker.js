@@ -674,23 +674,44 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     SAVE_PAGE_AS_PDF: async () => {
       // 用 Chrome 官方打印引擎渲染当前页为矢量 PDF（与"打印→另存为 PDF"一致）
       const t = { tabId: msg.tabId };
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const evalExpr = async (expression) => {
+        try {
+          const r = await chrome.debugger.sendCommand(t, 'Runtime.evaluate', { expression, returnByValue: true });
+          return r?.result?.value;
+        } catch (e) { return undefined; }
+      };
       await chrome.debugger.attach(t, '1.3');
       let base64;
       try {
-        // 先量页面实际内容尺寸：纸张=页面真实大小 → 单页完整、零裁切
+        // 先滚动到底触发懒加载，等高度稳定（最多 3 轮）
+        for (let k = 0; k < 3; k++) {
+          const before = await evalExpr('document.documentElement.scrollHeight');
+          await evalExpr('window.scrollTo(0, document.documentElement.scrollHeight)');
+          await sleep(400);
+          const after = await evalExpr('document.documentElement.scrollHeight');
+          if (!after || after === before) break;
+        }
+        await evalExpr('window.scrollTo(0, 0)');
+        // 纸张=页面真实大小：单页完整、零裁切（在 print 媒体下量打印布局才准确）
         let params = { printBackground: true, preferCSSPageSize: false, scale: 1 };
         try {
+          await chrome.debugger.sendCommand(t, 'Emulation.setEmulatedMedia', { media: 'print' });
+          await sleep(300);
           const m = await chrome.debugger.sendCommand(t, 'Page.getLayoutMetrics');
           const cs = m.contentSize || {};
-          const w = Math.ceil(cs.width || 0);
-          const h = Math.ceil(cs.height || 0);
+          const sw = await evalExpr('document.documentElement.scrollWidth');
+          const sh = await evalExpr('document.documentElement.scrollHeight');
+          const w = Math.ceil(Math.max(cs.width || 0, sw || 0));
+          const h = Math.ceil(Math.max(cs.height || 0, sh || 0));
+          await chrome.debugger.sendCommand(t, 'Emulation.setEmulatedMedia', { media: '' });
           if (w > 0 && h > 0 && w / 96 <= 150 && h / 96 <= 150) {
+            // 高度留 3% 余量；不用 pageRanges 限制单页——溢出内容自动分页，永不丢失
             params = {
               printBackground: true,
               paperWidth: w / 96,
-              paperHeight: h / 96,
+              paperHeight: (h / 96) * 1.03,
               marginTop: 0, marginBottom: 0, marginLeft: 0, marginRight: 0,
-              pageRanges: '1',
               scale: 1,
               preferCSSPageSize: false
             };
